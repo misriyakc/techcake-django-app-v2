@@ -37,7 +37,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
       - uses: docker/setup-buildx-action@v3
 
       - name: Build Docker Image
@@ -137,8 +136,6 @@ jobs:
           echo "Deployment ID: $DEPLOYMENT_ID"
 
           aws deploy wait deployment-successful \
-            --cli-waiter-delay 30 \
-            --cli-waiter-max-attempts 150 \
             --deployment-id "$DEPLOYMENT_ID"
 
           echo "Blue/Green deployment succeeded: $DEPLOYMENT_ID"
