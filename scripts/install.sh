@@ -1,28 +1,14 @@
 #!/bin/bash
-set -e
+set -euo pipefail
 
-REGION="ap-south-1"
-ACCOUNT="900360460976"
-REPO="djangov2"
+dnf install -y docker jq
 
-APP_VERSION=$(aws ssm get-parameter \
-  --name "/techcake/app/APP_VERSION" \
-  --region "$REGION" \
-  --query "Parameter.Value" \
-  --output text)
+systemctl enable docker
+systemctl start docker
 
-docker stop django-app || true
-docker rm django-app || true
+if ! command -v aws >/dev/null 2>&1; then
+    echo "AWS CLI is not installed"
+    exit 1
+fi
 
-aws ecr get-login-password --region "$REGION" \
-  | docker login --username AWS --password-stdin \
-    "$ACCOUNT.dkr.ecr.$REGION.amazonaws.com"
-
-docker pull "$ACCOUNT.dkr.ecr.$REGION.amazonaws.com/$REPO:$APP_VERSION"
-
-docker run -d \
-  --name django-app \
-  --restart always \
-  -p 8000:8000 \
-  --env APP_VERSION="$APP_VERSION" \
-  "$ACCOUNT.dkr.ecr.$REGION.amazonaws.com/$REPO:$APP_VERSION"
+echo "Docker and required tools are ready."
