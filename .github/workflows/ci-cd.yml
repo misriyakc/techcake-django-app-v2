@@ -6,6 +6,8 @@ on:
   push:
     branches:
       - main
+    paths-ignore:
+      - '.github/workflows/**'
 
 permissions:
   contents: read
@@ -25,9 +27,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+
       - run: pip install -r requirements.txt
       - run: python manage.py test
 
@@ -37,6 +41,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - uses: docker/setup-buildx-action@v3
 
       - name: Build Docker Image
@@ -99,6 +104,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
 
+    concurrency:
+      group: techcake-django-bluegreen-deploy
+      cancel-in-progress: false
+
     steps:
       - uses: actions/checkout@v4
 
@@ -114,28 +123,53 @@ jobs:
           mkdir -p deployment
           cp appspec.yml deployment/
           cp -r scripts deployment/
-          echo "${{ github.sha }}" > deployment/APP_VERSION
+          echo "${GITHUB_SHA}" > deployment/APP_VERSION
           cd deployment
           zip -r ../deployment.zip .
 
       - name: Upload bundle to S3
         run: |
-          aws s3 cp deployment.zip s3://${S3_BUCKET}/deployments/${GITHUB_SHA}.zip
+          aws s3 cp deployment.zip "s3://${S3_BUCKET}/deployments/${GITHUB_SHA}.zip"
 
       - name: Start CodeDeploy deployment
+        shell: bash
         run: |
           DEPLOYMENT_ID=$(aws deploy create-deployment \
             --application-name "$CODEDEPLOY_APP" \
             --deployment-group-name "$CODEDEPLOY_GROUP" \
             --deployment-config-name CodeDeployDefault.AllAtOnce \
-            --s3-location bucket="$S3_BUCKET",key="deployments/${GITHUB_SHA}.zip",bundleType=zip \
+            --s3-location "bucket=${S3_BUCKET},key=deployments/${GITHUB_SHA}.zip,bundleType=zip" \
             --description "Deploy ${GITHUB_SHA}" \
             --query deploymentId \
             --output text)
 
           echo "Deployment ID: $DEPLOYMENT_ID"
 
-          aws deploy wait deployment-successful \
-            --deployment-id "$DEPLOYMENT_ID"
+          for attempt in $(seq 1 150); do
+            STATUS=$(aws deploy get-deployment \
+              --deployment-id "$DEPLOYMENT_ID" \
+              --query 'deploymentInfo.status' \
+              --output text)
 
-          echo "Blue/Green deployment succeeded: $DEPLOYMENT_ID"
+            echo "Deployment status: $STATUS (check $attempt/150)"
+
+            case "$STATUS" in
+              Succeeded)
+                echo "Blue/Green deployment succeeded: $DEPLOYMENT_ID"
+                exit 0
+                ;;
+              Failed|Stopped)
+                echo "Deployment ended with status: $STATUS"
+                aws deploy get-deployment \
+                  --deployment-id "$DEPLOYMENT_ID" \
+                  --query 'deploymentInfo.errorInformation' \
+                  --output json
+                exit 1
+                ;;
+            esac
+
+            sleep 30
+          done
+
+          echo "Deployment did not finish within 75 minutes."
+          exit 1
