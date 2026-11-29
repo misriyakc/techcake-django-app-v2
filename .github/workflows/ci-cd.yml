@@ -98,6 +98,8 @@ jobs:
     needs: build
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 90
+
     steps:
       - uses: actions/checkout@v4
 
@@ -106,6 +108,7 @@ jobs:
         with:
           role-to-assume: arn:aws:iam::900360460976:role/GitHubActionsECRPushRole
           aws-region: ${{ env.AWS_REGION }}
+          role-duration-seconds: 7200
 
       - name: Create deployment bundle
         run: |
@@ -134,6 +137,8 @@ jobs:
           echo "Deployment ID: $DEPLOYMENT_ID"
 
           aws deploy wait deployment-successful \
+            --cli-waiter-delay 30 \
+            --cli-waiter-max-attempts 150 \
             --deployment-id "$DEPLOYMENT_ID"
 
           echo "Blue/Green deployment succeeded: $DEPLOYMENT_ID"
