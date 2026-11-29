@@ -39,3 +39,4 @@ docker run -d \
   --env-file "$ENV_FILE" \
   "$IMAGE"
   
+  
