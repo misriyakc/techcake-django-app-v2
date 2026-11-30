@@ -48,5 +48,5 @@ if [ "$DEPLOYED_VERSION" != "$EXPECTED_VERSION" ]; then
     exit 1
 fi
 
-echo "Intentional ValidateService failure for rollback test"
-exit 1
+echo "Health check successful. Running SHA: $DEPLOYED_VERSION"
+
