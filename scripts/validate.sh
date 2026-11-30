@@ -49,6 +49,5 @@ if [ "$DEPLOYED_VERSION" != "$EXPECTED_VERSION" ]; then
 fi
 
 echo "Health check successful. Running SHA: $DEPLOYED_VERSION"
-echo "Intentional failure for rollback test"
-exit 1
+
 
