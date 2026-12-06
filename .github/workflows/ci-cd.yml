@@ -1,4 +1,3 @@
-
 name: Django CI/CD
 
 on:
@@ -18,8 +17,8 @@ env:
   ECR_REGISTRY: 900360460976.dkr.ecr.ap-south-1.amazonaws.com
   ECR_REPOSITORY: djangov2
   S3_BUCKET: misriya-djangov2-s3-2026
-  CODEDEPLOY_APP: techcake-django-app
-  CODEDEPLOY_GROUP: techcake-django-bluegreen
+  CODEDEPLOY_APP: misriya-dev-app
+  CODEDEPLOY_GROUP: misriya-dev-bluegreen
 
 jobs:
   test:
@@ -105,7 +104,7 @@ jobs:
     timeout-minutes: 90
 
     concurrency:
-      group: techcake-django-bluegreen-deploy
+      group: misriya-dev-bluegreen-deploy
       cancel-in-progress: false
 
     steps:
