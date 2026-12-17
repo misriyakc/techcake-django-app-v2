@@ -1,13 +1,12 @@
-
 #!/bin/bash
 set -euo pipefail
 
 REGION="ap-south-1"
-ACCOUNT="900360460976"
+ACCOUNT="961602479542"
 REPO="djangov2"
-REGISTRY="$ACCOUNT.dkr.ecr.$REGION.amazonaws.com"
+REGISTRY="${ACCOUNT}.dkr.ecr.${REGION}.amazonaws.com"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-APP_VERSION_FILE="$SCRIPT_DIR/../APP_VERSION"
+APP_VERSION_FILE="${SCRIPT_DIR}/../APP_VERSION"
 ENV_FILE="/tmp/django-app.env"
 
 if [ ! -f "$APP_VERSION_FILE" ]; then
@@ -34,7 +33,7 @@ PARAMS=$(aws ssm get-parameters-by-path \
 echo "$PARAMS" | jq -r '
     .Parameters[]
     | select(.Name != "/techcake/app/APP_VERSION")
-    | "\(.Name | sub("/techcake/app/"; ""))=\(.Value)"
+    | "\(.Name | sub("^/techcake/app/"; ""))=\(.Value)"
 ' > "$ENV_FILE"
 
 chmod 600 "$ENV_FILE"
