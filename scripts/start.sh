@@ -33,7 +33,7 @@ PARAMS=$(aws ssm get-parameters-by-path \
 echo "$PARAMS" | jq -r '
     .Parameters[]
     | select(.Name != "/techcake/app/APP_VERSION")
-    | "\\(.Name | sub("^/techcake/app/"; ""))=\\(.Value)"
+    | "\(.Name | sub("^/techcake/app/"; ""))=\(.Value)"
 ' > "$ENV_FILE"
 
 chmod 600 "$ENV_FILE"
