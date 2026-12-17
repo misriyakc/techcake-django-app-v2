@@ -12,11 +12,13 @@ permissions:
 
 env:
   AWS_REGION: ap-south-1
-  ECR_REGISTRY: 900360460976.dkr.ecr.ap-south-1.amazonaws.com
+  AWS_ACCOUNT_ID: "961602479542"
+  ECR_REGISTRY: 961602479542.dkr.ecr.ap-south-1.amazonaws.com
   ECR_REPOSITORY: djangov2
-  S3_BUCKET: misriya-djangov2-s3-2026
+  S3_BUCKET: misriya-djangov2-s3-961602479542
   CODEDEPLOY_APP: misriya-dev-app
   CODEDEPLOY_GROUP: misriya-dev-bluegreen
+  DEPLOY_ROLE_ARN: arn:aws:iam::961602479542:role/misriya-dev-github-deploy-role
 
 jobs:
   test:
@@ -81,7 +83,7 @@ jobs:
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: arn:aws:iam::900360460976:role/GitHubActionsECRPushRole
+          role-to-assume: ${{ env.DEPLOY_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
 
       - name: Login to ECR
@@ -99,7 +101,7 @@ jobs:
     needs: build
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 60
 
     concurrency:
       group: misriya-dev-bluegreen-deploy
@@ -111,9 +113,9 @@ jobs:
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: arn:aws:iam::900360460976:role/GitHubActionsECRPushRole
+          role-to-assume: ${{ env.DEPLOY_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
-          role-duration-seconds: 7200
+          role-duration-seconds: 3600
 
       - name: Create deployment bundle
         run: |
@@ -126,7 +128,7 @@ jobs:
 
       - name: Upload bundle to S3
         run: |
-          aws s3 cp deployment.zip "s3://${S3_BUCKET}/deployments/${GITHUB_SHA}.zip"
+          aws s3 cp deployment.zip "s3://${S3_BUCKET}/codedeploy/deployments/${GITHUB_SHA}.zip"
 
       - name: Start CodeDeploy deployment
         shell: bash
@@ -135,20 +137,20 @@ jobs:
             --application-name "$CODEDEPLOY_APP" \
             --deployment-group-name "$CODEDEPLOY_GROUP" \
             --deployment-config-name CodeDeployDefault.AllAtOnce \
-            --s3-location "bucket=${S3_BUCKET},key=deployments/${GITHUB_SHA}.zip,bundleType=zip" \
+            --s3-location "bucket=${S3_BUCKET},key=codedeploy/deployments/${GITHUB_SHA}.zip,bundleType=zip" \
             --description "Deploy ${GITHUB_SHA}" \
             --query deploymentId \
             --output text)
 
           echo "Deployment ID: $DEPLOYMENT_ID"
 
-          for attempt in $(seq 1 150); do
+          for attempt in $(seq 1 100); do
             STATUS=$(aws deploy get-deployment \
               --deployment-id "$DEPLOYMENT_ID" \
               --query 'deploymentInfo.status' \
               --output text)
 
-            echo "Deployment status: $STATUS (check $attempt/150)"
+            echo "Deployment status: $STATUS (check $attempt/100)"
 
             case "$STATUS" in
               Succeeded)
@@ -168,5 +170,5 @@ jobs:
             sleep 30
           done
 
-          echo "Deployment did not finish within 75 minutes."
+          echo "Deployment did not finish within 50 minutes."
           exit 1
