@@ -1,7 +1,6 @@
-
 services:
   django:
-    image: 900360460976.dkr.ecr.ap-south-1.amazonaws.com/djangov2:${APP_VERSION:?APP_VERSION is required}
+    image: 961602479542.dkr.ecr.ap-south-1.amazonaws.com/djangov2:${APP_VERSION:?APP_VERSION is required}
     env_file:
       - .env
     expose:
@@ -20,7 +19,7 @@ services:
         - CMD
         - python
         - -c
-        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/', timeout=5)"
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5)"
       interval: 30s
       timeout: 10s
       retries: 3
