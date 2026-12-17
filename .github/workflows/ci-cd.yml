@@ -122,6 +122,7 @@ jobs:
           mkdir -p deployment
           cp appspec.yml deployment/
           cp -r scripts deployment/
+          chmod +x deployment/scripts/*.sh
           echo "${GITHUB_SHA}" > deployment/APP_VERSION
           cd deployment
           zip -r ../deployment.zip .
