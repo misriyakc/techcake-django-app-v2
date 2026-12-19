@@ -114,7 +114,7 @@ jobs:
         with:
           role-to-assume: arn:aws:iam::961602479542:role/misriya-dev-github-deploy-role
           aws-region: ${{ env.AWS_REGION }}
-          role-duration-seconds: 7200
+          role-duration-seconds: 3600
 
       - name: Create deployment bundle
         run: |
