@@ -3,7 +3,7 @@
 set -euo pipefail
 
 REGION="ap-south-1"
-ACCOUNT="900360460976"
+ACCOUNT="961602479542"
 REPO="djangov2"
 REGISTRY="$ACCOUNT.dkr.ecr.$REGION.amazonaws.com"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
